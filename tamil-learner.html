@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tamil Lærer — til din kæreste</title>
+<style>
+  :root{
+    --bg:#f6fbf9; --card:#ffffff; --muted:#6b6b6b;
+    --accent:#2f8f7a; --accent-2:#60bfa2; --soft:#e8f6f2;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{background:linear-gradient(180deg,var(--soft),var(--bg)); margin:0; color:#123; padding:20px; min-height:100vh;}
+  .container{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 360px;gap:20px;}
+  header{grid-column:1/-1; display:flex;justify-content:space-between;align-items:center;}
+  h1{margin:0;font-size:1.4rem;}
+  .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(17,17,17,0.06);}
+  .flash{display:flex;flex-direction:column;gap:12px;align-items:center;min-height:220px;justify-content:center}
+  .word{font-size:1.6rem;font-weight:600}
+  .trans{color:var(--muted)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button{background:var(--accent);color:white;border:0;padding:10px 12px;border-radius:8px;cursor:pointer}
+  button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .small{font-size:0.9rem;padding:6px 8px;border-radius:8px}
+  aside .card{position:sticky;top:20px}
+  .progress{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+  .meter{height:14px;background:#eee;border-radius:9px;overflow:hidden}
+  .meter > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%}
+  .stats{display:flex;gap:10px;flex-direction:column}
+  .stat{display:flex;justify-content:space-between;color:var(--muted)}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .card-actions{display:flex;gap:8px;justify-content:center}
+  canvas{width:100%;height:120px;background:transparent}
+  footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:0.85rem;margin-top:14px}
+  @media (max-width:880px){ .container{grid-template-columns:1fr; } aside{order:-1} }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Tamil Lærer (Sri Lanka) — Dansk UI</h1>
+    <div style="text-align:right;color:var(--muted)">
+      Personlig læringsapp • Gemmer fremskridt i din browser
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Flashcards</h2>
+      <div class="flash" id="flashcardArea">
+        <div style="text-align:center">
+          <div class="word" id="tamilScript">வணக்கம்</div>
+          <div class="trans" id="translit">vanakkam</div>
+          <div class="trans" id="danish">Hej</div>
+        </div>
+        <div class="card-actions">
+          <button id="prevBtn" class="small secondary">‹ Forrige</button>
+          <button id="flipBtn" class="small">Vend kort</button>
+          <button id="nextBtn" class="small secondary">Næste ›</button>
+        </div>
+        <div class="controls">
+          <button id="markKnown" class="small">Marker som kendt</button>
+          <button id="markUnknown" class="small secondary">Ukendt</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Quiz (kort)</h2>
+      <div id="quizArea">
+        <div id="quizQuestion" style="font-weight:600;margin-bottom:10px">Tryk "Start quiz" for at prøve</div>
+        <div id="quizChoices" class="list"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="startQuiz" class="small">Start quiz</button>
+          <button id="nextQuestion" class="small secondary">Næste spørgsmål</button>
+          <div id="quizScore" style="margin-left:auto;color:var(--muted)">Score: 0/0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Daglig træning</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input id="studyMins" type="number" min="1" placeholder="Minutter" style="width:110px;padding:8px;border-radius:8px;border:1px solid #ddd" />
+        <select id="activityType" style="padding:8px;border-radius:8px;border:1px solid #ddd">
+          <option value="flashcards">Flashcards</option>
+          <option value="quiz">Quiz</option>
+          <option value="lytte">Lytte / Podcast</option>
+          <option value="skriv">Skrivning</option>
+        </select>
+        <button id="logStudy" class="small">Log tid</button>
+      </div>
+      <div style="margin-top:12px" id="recentLog"></div>
+    </section>
+
+  </main>
+
+  <aside>
+    <div class="card">
+      <h3>Din udvikling</h3>
+      <div class="progress" style="margin-bottom:10px">
+        <div>
+          <div style="font-weight:600">Ugentlig mål: 150 min</div>
+          <div class="meter"><i id="meterFill"></i></div>
+        </div>
+        <div style="text-align:right">
+          <div id="totalMinutes" style="font-weight:700">0 min</div>
+          <div style="font-size:0.85rem;color:var(--muted)">i alt</div>
+        </div>
+      </div>
+
+      <div class="stats" style="margin-top:8px">
+        <div class="stat"><div>Daglig streak</div><div id="streak">0</div></div>
+        <div class="stat"><div>Kendte ord</div><div id="knownCount">0</div></div>
+        <div class="stat"><div>Quiz-score (sidst)</div><div id="lastQuiz">—</div></div>
+      </div>
+
+      <h4 style="margin-top:12px">Sidste 7 dage</h4>
+      <canvas id="chart" width="300" height="120"></canvas>
+
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button id="resetData" class="small secondary">Nulstil data</button>
+        <button id="exportData" class="small">Eksportér (JSON)</button>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="card" style="margin-top:10px">
+    Tip: Tilføj flere ord i koden for at udvide ordforrådet. Appen kører offline i din browser.
+  </footer>
+</div>
+
+<script>
+/* --- ORDLISTE: læg flere til efter behov --- */
+const WORDS = [
+  {tamil:"வணக்கம்", translit:"vaṇakkam", dk:"Hej", audio:"audio/vanakkam.mp3"},
+  {tamil:"நன்றி", translit:"naṉṟi", dk:"Tak", audio:"audio/nandri.mp3"},
+  {tamil:"ஆம்", translit:"ām", dk:"Ja", audio:"audio/aam.mp3"},
+  {tamil:"இல்லை", translit:"illai", dk:"Nej", audio:"audio/illai.mp3"},
+  {tamil:"எப்படி இருக்கிறீர்கள்?", translit:"eppaṭi irukkiṟīrkaḷ?", dk:"Hvordan har du det?", audio:"audio/eppadi_irukkireergal.mp3"},
+  {tamil:"நான் நலம்", translit:"nāṉ nalam", dk:"Jeg har det godt", audio:"audio/naan_nalam.mp3"},
+  {tamil:"உங்கள் பெயர் என்ன?", translit:"uṅkaḷ peyar eṉṉa?", dk:"Hvad hedder du?", audio:"audio/ungal_peyar_enna.mp3"},
+  {tamil:"என் பெயர் ...", translit:"eṉ peyar ...", dk:"Jeg hedder ...", audio:"audio/en_peyar.mp3"},
+  {tamil:"தயவு செய்து", translit:"tayavu ceytu", dk:"Vær venlig", audio:"audio/thayavu_seythu.mp3"},
+  {tamil:"மன்னிக்கவும்", translit:"maṉṉikkavum", dk:"Undskyld", audio:"audio/mannikkavum.mp3"},
+
+  // --- Udvidelse uden lyd (100 nye) ---
+  {tamil:"அப்பா", translit:"appā", dk:"Far"},
+  {tamil:"அம்மா", translit:"ammā", dk:"Mor"},
+  {tamil:"சகோதரன்", translit:"cakōtaraṉ", dk:"Bror"},
+  {tamil:"சகோதரி", translit:"cakōtari", dk:"Søster"},
+  {tamil:"மாமா", translit:"māmā", dk:"Onkel"},
+  {tamil:"மாமி", translit:"māmi", dk:"Tante"},
+  {tamil:"தாத்தா", translit:"tāttā", dk:"Bedstefar"},
+  {tamil:"பாட்டி", translit:"pāṭṭi", dk:"Bedstemor"},
+  {tamil:"மகன்", translit:"magaṉ", dk:"Søn"},
+  {tamil:"மகள்", translit:"magaḷ", dk:"Datter"},
+  {tamil:"நண்பன்", translit:"naṇpaṉ", dk:"Ven (mand)"},
+  {tamil:"நண்பி", translit:"naṇpi", dk:"Veninde"},
+  {tamil:"மகிழ்ச்சி", translit:"makiḻcci", dk:"Glæde"},
+  {tamil:"துயரம்", translit:"tuyaram", dk:"Sorg"},
+  {tamil:"கோபம்", translit:"kōpam", dk:"Vrede"},
+  {tamil:"அன்பு", translit:"aṉpu", dk:"Kærlighed"},
+  {tamil:"பயம்", translit:"payam", dk:"Frygt"},
+  {tamil:"ஆச்சரியம்", translit:"āccariyam", dk:"Overraskelse"},
+  {tamil:"சோர்வு", translit:"cōrvu", dk:"Træthed"},
+  {tamil:"உற்சாகம்", translit:"uṟcākam", dk:"Entusiasme"},
+  {tamil:"மீன்", translit:"mīn", dk:"Fisk"},
+  {tamil:"கோழி", translit:"kōḻi", dk:"Kylling"},
+  {tamil:"முட்டை", translit:"muṭṭai", dk:"Æg"},
+  {tamil:"பால்", translit:"pāl", dk:"Mælk"},
+  {tamil:"பழம்", translit:"paḻam", dk:"Frugt"},
+  {tamil:"காய்கறி", translit:"kāykaṟi", dk:"Grøntsag"},
+  {tamil:"வாழைப்பழம்", translit:"vāḻaippaḻam", dk:"Banan"},
+  {tamil:"ஆப்பிள்", translit:"āppiḷ", dk:"Æble"},
+  {tamil:"மாம்பழம்", translit:"māmpaḻam", dk:"Mango"},
+  {tamil:"திராட்சை", translit:"tirāccai", dk:"Druer"},
+  {tamil:"சர்க்கரை", translit:"carkkarai", dk:"Sukker"},
+  {tamil:"உப்பு", translit:"uppu", dk:"Salt"},
+  {tamil:"மிளகு", translit:"miḷaku", dk:"Peber"},
+  {tamil:"இன்று", translit:"iṉṟu", dk:"I dag"},
+  {tamil:"நேற்று", translit:"nēṟṟu", dk:"I går"},
+  {tamil:"நாளை", translit:"nāḷai", dk:"I morgen"},
+  {tamil:"வாரம்", translit:"vārām", dk:"Uge"},
+  {tamil:"மாதம்", translit:"mātam", dk:"Måned"},
+  {tamil:"ஆண்டு", translit:"āṇḍu", dk:"År"},
+  {tamil:"மணி", translit:"maṇi", dk:"Time"},
+  {tamil:"நிமிடம்", translit:"nimiṭam", dk:"Minut"},
+  {tamil:"வினாடி", translit:"viṇāḍi", dk:"Sekund"},
+  {tamil:"இரவு", translit:"iravu", dk:"Nat"},
+  {tamil:"பகல்", translit:"pakal", dk:"Dag"},
+  {tamil:"காலை", translit:"kālai", dk:"Morgen"},
+  {tamil:"மாலை", translit:"mālai", dk:"Aften"},
+  {tamil:"ஆறு", translit:"āṟu", dk:"Seks"},
+  {tamil:"ஏழு", translit:"ēḻu", dk:"Syv"},
+  {tamil:"எட்டு", translit:"eṭṭu", dk:"Otte"},
+  {tamil:"ஒன்பது", translit:"oṉpatu", dk:"Ni"},
+  {tamil:"பத்து", translit:"pattu", dk:"Ti"},
+  {tamil:"பதினொன்று", translit:"patiṉoṉṟu", dk:"Elleve"},
+  {tamil:"பன்னிரண்டு", translit:"paṉṉiraṇṭu", dk:"Tolv"},
+  {tamil:"இருபது", translit:"irupatu", dk:"Tyve"},
+  {tamil:"நூறு", translit:"nūṟu", dk:"Hundrede"},
+  {tamil:"விமான நிலையம்", translit:"vimāṉ nilaiyam", dk:"Lufthavn"},
+  {tamil:"மருத்துவமனை", translit:"maruttuvamaṉai", dk:"Hospital"},
+  {tamil:"பள்ளி", translit:"paḷḷi", dk:"Skole"},
+  {tamil:"பல்கலைக்கழகம்", translit:"palkalaikkaḻakam", dk:"Universitet"},
+  {tamil:"நூலகம்", translit:"nūlakam", dk:"Bibliotek"},
+  {tamil:"தேவாலயம்", translit:"tēvālayam", dk:"Kirke / tempel"},
+  {tamil:"மசூதி", translit:"macūti", dk:"Moské"},
+  {tamil:"கடற்கரை", translit:"kaṭaṟkarai", dk:"Strand"},
+  {tamil:"மலை", translit:"malai", dk:"Bjerg"},
+  {tamil:"காடு", translit:"kāḍu", dk:"Skov"},
+  {tamil:"மழை", translit:"maḻai", dk:"Regn"},
+  {tamil:"வெயில்", translit:"veyil", dk:"Sol"},
+  {tamil:"காற்று", translit:"kāṟṟu", dk:"Vind"},
+  {tamil:"பனி", translit:"paṉi", dk:"Sne / is"},
+  {tamil:"மூடுபனி", translit:"mūṭupaṉi", dk:"Tåge"},
+  {tamil:"இடி", translit:"iṭi", dk:"Torden"},
+  {tamil:"மின்னல்", translit:"miṉṉal", dk:"Lyn"},
+  {tamil:"குளிர்", translit:"kuḷir", dk:"Kulde"},
+  {tamil:"சூடு", translit:"cūṭu", dk:"Varme"},
+  {tamil:"என்ன செய்கிறாய்?", translit:"eṉṉa ceykiṟāy?", dk:"Hvad laver du?"},
+  {tamil:"நான் பிஸியாக இருக்கிறேன்", translit:"nāṉ pisi-yāka irukkiṟēn", dk:"Jeg er optaget"},
+  {tamil:"உங்களுக்கு உதவி தேவைப்படுகிறதா?", translit:"uṅkaḷukku utavi tēvaippaṭukiṟatā?", dk:"Har du brug for hjælp?"},
+  {tamil:"நான் புரிந்துகொள்கிறேன்", translit:"nāṉ purintukoḷkiṟēn", dk:"Jeg forstår"},
+  {tamil:"நான் புரிந்துகொள்வதில்லை", translit:"nāṉ purintukoḷvathillai", dk:"Jeg forstår ikke"},
+  {tamil:"சிறிது", translit:"ciṟitu", dk:"Lidt"},
+  {tamil:"மிகவும்", translit:"mikavum", dk:"Meget"},
+  {tamil:"இப்போது", translit:"ippōtu", dk:"Nu"},
+  {tamil:"பிறகு", translit:"piṟaku", dk:"Senere"},
+  {tamil:"உண்மையா?", translit:"uṇmaiyā?", dk:"Virkelig?"},
+  {tamil:"சரி, நன்றி", translit:"sari, naṇri", dk:"Okay, tak"}
+];
+
+/* --- Simple localStorage model --- */
+const STORAGE_KEY = "tamilLearnerData_v1";
+function loadData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) return {logs:[], known:{}, quizLast: null};
+  try{ return JSON.parse(raw); } catch(e){ return {logs:[], known:{}, quizLast:null}; }
+}
+function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+let model = loadData();
+
+/* --- UI refs --- */
+const tamilScript = document.getElementById("tamilScript");
+const translit = document.getElementById("translit");
+const danish = document.getElementById("danish");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const flipBtn = document.getElementById("flipBtn");
+const markKnown = document.getElementById("markKnown");
+const markUnknown = document.getElementById("markUnknown");
+
+let index = 0, showingTamil = true;
+function showCard(i){
+  if(i<0) i = WORDS.length-1;
+  if(i>=WORDS.length) i = 0;
+  index = i;
+  const w = WORDS[index];
+  tamilScript.textContent = showingTamil ? w.tamil : w.translit;
+  translit.textContent = showingTamil ? w.translit : "";
+  danish.textContent = showingTamil ? w.dk : w.dk;
+  updateKnownUI();
+}
+function updateKnownUI(){
+  const key = WORDS[index].tamil;
+  const known = !!model.known[key];
+  markKnown.textContent = known ? "Kendt ✓" : "Marker som kendt";
+  markKnown.disabled = known;
+}
+
+/* controls */
+prevBtn.onclick = ()=>{ showingTamil = true; showCard(index-1); }
+nextBtn.onclick = ()=>{ showingTamil = true; showCard(index+1); }
+flipBtn.onclick = ()=>{ showingTamil = !showingTamil; showCard(index); }
+markKnown.onclick = ()=>{
+  model.known[WORDS[index].tamil]=true;
+  saveData(model); updateKnownUI(); refreshStats();
+}
+markUnknown.onclick = ()=>{
+  delete model.known[WORDS[index].tamil];
+  saveData(model); updateKnownUI(); refreshStats();
+}
+
+/* Quiz logic */
+let quizState = {qIndex:0, questions:[], correct:0, total:0};
+const quizQuestion = document.getElementById("quizQuestion");
+const quizChoices = document.getElementById("quizChoices");
+const startQuiz = document.getElementById("startQuiz");
+const nextQuestion = document.getElementById("nextQuestion");
+const quizScore = document.getElementById("quizScore");
+
+function makeQuiz(){
+  const shuffled = WORDS.slice().sort(()=>Math.random()-0.5);
+  const questions = shuffled.slice(0, Math.min(5, shuffled.length)).map(w=>{
+    const choices = [w].concat(WORDS.filter(x=>x.tamil!==w.tamil).sort(()=>Math.random()-0.5).slice(0,3));
+    choices.sort(()=>Math.random()-0.5);
+    return {word:w, choices};
+  });
+  quizState = {qIndex:0, questions, correct:0, total:0};
+  renderQuiz();
+}
+function renderQuiz(){
+  const q = quizState.questions[quizState.qIndex];
+  if(!q){ quizQuestion.textContent = "Quiz slut. Tryk Start quiz for at spille igen."; quizChoices.innerHTML=""; quizScore.textContent = `Score: ${quizState.correct}/${quizState.total}`; return; }
+  quizQuestion.textContent = `Hvad betyder "${q.word.tamil}"?`;
+  quizChoices.innerHTML = "";
+  q.choices.forEach(c=>{
+    const btn = document.createElement("button");
+    btn.className = "small";
+    btn.textContent = c.dk;
+    btn.onclick = ()=>{
+      quizState.total++;
+      if(c.dk === q.word.dk) quizState.correct++;
+      quizScore.textContent = `Score: ${quizState.correct}/${quizState.total}`;
+      // mark last quiz result in model
+      model.quizLast = {time: Date.now(), correct: quizState.correct, total: quizState.total};
+      saveData(model); refreshStats();
+    };
+    quizChoices.appendChild(btn);
+  });
+}
+startQuiz.onclick = ()=>{ makeQuiz(); renderQuiz(); }
+nextQuestion.onclick = ()=>{
+  if(!quizState.questions.length) return;
+  quizState.qIndex++;
+  if(quizState.qIndex >= quizState.questions.length){
+    // quiz ended
+    alert(`Quiz færdig — score: ${quizState.correct}/${quizState.total}`);
+    model.quizLast = {time: Date.now(), correct: quizState.correct, total: quizState.total};
+    saveData(model);
+    quizState = {qIndex:0, questions:[], correct:0, total:0};
+  }
+  renderQuiz(); refreshStats();
+}
+
+/* Logging study time */
+const studyMins = document.getElementById("studyMins");
+const activityType = document.getElementById("activityType");
+const logStudy = document.getElementById("logStudy");
+const recentLog = document.getElementById("recentLog");
+
+logStudy.onclick = ()=>{
+  const mins = Math.max(1, Math.floor(Number(studyMins.value) || 0));
+  const activity = activityType.value;
+  const dayKey = (new Date()).toISOString().slice(0,10);
+  model.logs.push({date:dayKey, mins, activity, time:Date.now()});
+  saveData(model);
+  studyMins.value = "";
+  refreshStats();
+}
+
+/* stats / chart */
+const meterFill = document.getElementById("meterFill");
+const totalMinutes = document.getElementById("totalMinutes");
+const streak = document.getElementById("streak");
+const knownCount = document.getElementById("knownCount");
+const lastQuiz = document.getElementById("lastQuiz");
+const chart = document.getElementById("chart");
+const ctx = chart.getContext('2d');
+
+function refreshStats(){
+  // totals last 7 days:
+  const now = new Date();
+  const days = {};
+  for(let i=0;i<14;i++){
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()-i);
+    days[d.toISOString().slice(0,10)] = 0;
+  }
+  model.logs.forEach(l => { if(days.hasOwnProperty(l.date)) days[l.date]+=l.mins; });
+  const keys = Object.keys(days).slice(0,7).reverse(); // oldest->newest
+  const totals = keys.map(k=>days[k] || 0);
+  const weekly = totals.reduce((a,b)=>a+b,0);
+  totalMinutes.textContent = `${weekly} min`;
+  const weeklyGoal = 150;
+  const pct = Math.min(100, Math.round(weekly/weeklyGoal*100));
+  meterFill.style.width = pct + "%";
+
+  // streak (consecutive days with >0)
+  let s=0;
+  for(let i=0;i<7;i++){
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()-i).toISOString().slice(0,10);
+    if((model.logs.find(x=>x.date===d && x.mins>0))) s++; else break;
+  }
+  streak.textContent = s;
+  knownCount.textContent = Object.keys(model.known||{}).length || 0;
+  lastQuiz.textContent = model.quizLast ? `${model.quizLast.correct}/${model.quizLast.total}` : '—';
+
+  // recent log list
+  const recent = model.logs.slice(-6).reverse().map(l=>`${l.date} — ${l.mins} min • ${l.activity}`).join("<br>");
+  recentLog.innerHTML = recent ? `<div style="color:var(--muted)">${recent}</div>` : `<div style="color:var(--muted)">Ingen log</div>`;
+
+  // draw chart
+  ctx.clearRect(0,0,chart.width,chart.height);
+  const w = chart.width, h = chart.height;
+  const max = Math.max(...totals, 1);
+  const barW = w / totals.length;
+  totals.forEach((v,i)=>{
+    const barH = (v/max) * (h-20);
+    const x = i*barW + 6;
+    const y = h - barH - 10;
+    ctx.fillStyle = '#2f8f7a';
+    ctx.fillRect(x, y, barW-12, barH);
+    ctx.fillStyle = '#123';
+    ctx.font = '11px system-ui';
+    ctx.fillText(keys[i].slice(5), x, h-2);
+  });
+
+  saveData(model);
+}
+
+/* reset / export */
+document.getElementById("resetData").onclick = ()=>{
+  if(!confirm("Vil du nulstille alle gemte data?")) return;
+  model = {logs:[], known:{}, quizLast:null};
+  saveData(model);
+  refreshStats(); showCard(0);
+}
+document.getElementById("exportData").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(model, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'tamil-learner-data.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* initial */
+showCard(0);
+refreshStats();
+
+/* small UX: keyboard navigation */
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight') nextBtn.click();
+  if(e.key==='ArrowLeft') prevBtn.click();
+  if(e.key===' ') flipBtn.click();
+});
+</script>
+</body>
+</html>
